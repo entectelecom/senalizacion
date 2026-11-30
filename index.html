@@ -304,7 +304,10 @@ h2{font-family:var(--serif);font-weight:400;font-size:46px;line-height:1.1;color
 <script>
 (function(){
   var esc=document.getElementById('esc');
-  function ajustar(){var s=Math.min(innerWidth/1920,innerHeight/1080);esc.style.transform='translate(-50%,-50%) scale('+s+')';}
+  /* Zona segura: las TV con sobrebarrido (overscan) recortan ~3-5% por lado. El contenido se reduce para que
+     nunca quede en esas orillas; el fondo sigue cubriendo toda la pantalla. ?margen=N (0-10, % por lado) lo ajusta. */
+  var qm=new URLSearchParams(location.search).get('margen'),margen=(qm===null||isNaN(parseFloat(qm)))?4:Math.max(0,Math.min(10,parseFloat(qm)));
+  function ajustar(){var f=1-2*margen/100,s=Math.min(innerWidth/1920,innerHeight/1080)*f;esc.style.transform='translate(-50%,-50%) scale('+s+')';}
   addEventListener('resize',ajustar);ajustar();
   var sl=[].slice.call(document.querySelectorAll('.slide')),cont=document.getElementById('cont'),av=document.getElementById('avance'),cab=document.getElementById('cab');
   var q=new URLSearchParams(location.search),i=Math.max(0,Math.min(sl.length-1,(parseInt(q.get('slide'))||1)-1)),pausa=q.has('pausa'),t;
