@@ -36,7 +36,7 @@ body{font-family:var(--sans);font-weight:300;color:var(--texto);-webkit-font-smo
 .vineta{position:fixed;inset:0;background:radial-gradient(ellipse 85% 85% at 50% 50%,transparent 55%,rgba(5,12,16,.6) 100%)}
 
 /* Escenario 1920x1080 */
-.esc{position:absolute;left:50%;top:50%;width:1920px;height:1080px}
+.esc{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%;transform:translate(-50%,-50%) scale(.5)}
 .slide{position:absolute;inset:0;opacity:0;transition:opacity 1.1s ease}
 .slide.on{opacity:1}
 
@@ -307,8 +307,14 @@ h2{font-family:var(--serif);font-weight:400;font-size:46px;line-height:1.1;color
   /* Zona segura: las TV con sobrebarrido (overscan) recortan ~3-5% por lado. El contenido se reduce para que
      nunca quede en esas orillas; el fondo sigue cubriendo toda la pantalla. ?margen=N (0-10, % por lado) lo ajusta. */
   var qm=new URLSearchParams(location.search).get('margen'),margen=(qm===null||isNaN(parseFloat(qm)))?4:Math.max(0,Math.min(10,parseFloat(qm)));
-  function ajustar(){var f=1-2*margen/100,s=Math.min(innerWidth/1920,innerHeight/1080)*f;esc.style.transform='translate(-50%,-50%) scale('+s+')';}
-  addEventListener('resize',ajustar);ajustar();
+  /* Escala robusta: algunos equipos (codec Webex en espera, TV) cargan la página oculta o con un tamaño
+     provisional y no avisan con 'resize'; por eso se recalcula al cargar, al mostrarse y cada 2 s. */
+  var ultimo='';
+  function ajustar(){var de=document.documentElement,w=de.clientWidth||innerWidth,h=de.clientHeight||innerHeight;if(!w||!h)return;
+    var f=1-2*margen/100,s=Math.min(w/1920,h/1080)*f,t='translate(-50%,-50%) scale('+s.toFixed(4)+')';
+    if(t!==ultimo){esc.style.left=(w/2)+'px';esc.style.top=(h/2)+'px';esc.style.transform=t;ultimo=t;}}
+  ['resize','load','orientationchange','pageshow'].forEach(function(e){addEventListener(e,ajustar);});
+  document.addEventListener('visibilitychange',ajustar);setInterval(ajustar,2000);ajustar();
   var sl=[].slice.call(document.querySelectorAll('.slide')),cont=document.getElementById('cont'),av=document.getElementById('avance'),cab=document.getElementById('cab');
   var q=new URLSearchParams(location.search),i=Math.max(0,Math.min(sl.length-1,(parseInt(q.get('slide'))||1)-1)),pausa=q.has('pausa'),t;
   window.irA=function(n){i=n;mostrar(n);};
